@@ -13,7 +13,7 @@ button{cursor:pointer;border-radius:6px;box-shadow:inset 0 2px #fff3;box-shadow:
 table{width:100%;border-collapse:collapse}td{padding:2px 4px}
 canvas{width:100%;image-rendering:pixelated;border:3px solid #000;display:block}
 .pad{display:flex;justify-content:space-between;touch-action:none;user-select:none;-webkit-user-select:none}
-.d{display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:48px}.a{display:grid;grid-template-columns:repeat(2,88px)}
+.d{display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:48px}#joy{width:136px;height:136px;flex:none;align-self:center;border-radius:50%;background:radial-gradient(#4a3d85,#171030);border:3px solid #000;box-shadow:inset 0 0 0 6px #ffffff22;position:relative;touch-action:none}#joy i{position:absolute;left:38px;top:38px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffd23f 45%,#b97b00);box-shadow:0 6px 0 #0008;pointer-events:none}.a{display:grid;grid-template-columns:repeat(2,88px)}
 .g{font:72px 'Press Start 2P';text-align:center;animation:pop .7s steps(6)}@keyframes pop{from{transform:scale(3);opacity:0}}
 .bar{height:10px;background:#000}.bar i{display:block;height:100%;background:var(--ac);animation:f 1.2s steps(12)}@keyframes f{from{width:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -84,8 +84,12 @@ const form=[[14,100],[70,100],[120,60],[150,150],[185,95]];const P=[];
 for(let s=0;s<2;s++)form.forEach(([x,y],i)=>P.push({s,i,bx:s?320-x:x,by:y,x:s?320-x:x,y,cd:0,name:i==pos&&!s?S.p.ape:rnd(['Gómez','Silva','Ortiz','Paz','Ríos','Mora','Vidal','Soto'])}));
 const hero=P[pos];const sub=role()=='Suplente';
 M={o,st,P,hero,ctl:hero,sc:[0,0],t:sub?45:0,start:sub?45:0,b:{x:160,y:100,vx:0,vy:0},own:null,last:null,pass:null,flash:'',ft:0,prev:{}};
-show(`<div id="sco" style="text-align:center"></div><canvas id="cv" width="320" height="200"></canvas><div id="inf" style="text-align:center"></div><div class="pad"><div class="d">${['','u','','l','','r','','d',''].map((k,i)=>k?`<button data-k="${k}">${'▲◀▶▼'[[1,3,5,7].indexOf(i)]}</button>`:'<span></span>').join('')}</div><div class="a">${[['pas','Pase / Robar'],['tir','Disparo'],['reg','Regate'],['spr','Sprint'],['cam','Cambiar']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div></div><p>Teclado: flechas o WASD, J pase o robo, K disparo, L regate, Shift sprint, C cambiar. Atacas hacia la derecha. Un pase desde la banda es un centro.</p>`);
+show(`<div id="sco" style="text-align:center"></div><canvas id="cv" width="320" height="200"></canvas><div id="inf" style="text-align:center"></div><div class="pad"><div id="joy"><i></i></div><div class="a">${[['pas','Pase / Robar'],['tir','Disparo'],['reg','Regate'],['spr','Sprint'],['cam','Cambiar']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div></div><p>Mueve con el joystick. Teclado: flechas o WASD, J pase o robo, K disparo, L regate, Shift sprint, C cambiar. Atacas hacia la derecha. Un pase desde la banda es un centro.</p>`);
 app.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.releasePointerCapture(e.pointerId);K[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[k]=false});
+const J=$('#joy'),stick=J.firstChild;let pid=null;
+const mv=e=>{if(e.pointerId!==pid)return;const r=J.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/45,y=(e.clientY-r.top-r.height/2)/45;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}stick.style.transform=`translate(${x*40}px,${y*40}px)`;const on=d>.15;K.x=on?x:0;K.y=on?y:0};
+const up=e=>{if(e.pointerId!==pid)return;pid=null;K.x=K.y=0;stick.style.transform=''};
+J.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;J.setPointerCapture(pid);mv(e)};J.onpointermove=mv;J.onpointerup=J.onpointercancel=up;
 for(const k in K)K[k]=false;kick(0);let last=performance.now();const me=M;
 requestAnimationFrame(function loop(now){if(M!==me)return;const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);if(M!==me)return;draw(now);requestAnimationFrame(loop)})}
 function kick(s){M.P.forEach(p=>{p.x=p.s?Math.max(p.bx,172):Math.min(p.bx,148);p.y=p.by});const p=M.P[s*5+4];p.x=s?164:156;p.y=100;M.own=p;M.pass=M.last=null}
@@ -98,9 +102,9 @@ function move(p,tx,ty,v,dt){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d>1
 function step(dt){const m=M,b=m.b,h=m.hero,st=m.st,hit=k=>K[k]&&!m.prev[k];
 m.t+=dt*90/CFG.len;m.ft-=dt;
 if(hit('cam')){const c=m.P.slice(0,5).filter(p=>p!=m.ctl).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y));m.ctl=c[0]}
-const c=m.ctl,dx=!!K.r-!!K.l,dy=!!K.d-!!K.u,sp=(30+(c==h?S.sk.vel:T[S.team][3])*.45)*(K.spr?1.35-(m.t>70?(99-S.sk.res)/400:0):1)*(c.boost>0?1.6:1);
+const c=m.ctl,dx=K.x||(!!K.r-!!K.l),dy=K.y||(!!K.d-!!K.u),sp=(30+(c==h?S.sk.vel:T[S.team][3])*.45)*(K.spr?1.35-(m.t>70?(99-S.sk.res)/400:0):1)*(c.boost>0?1.6:1);
 for(const p of m.P){p.cd-=dt;p.boost-=dt}
-if(dx||dy){const d=move(c,c.x+dx*9,c.y+dy*9,sp,dt);if(c==h)st.dist+=d}
+if(dx||dy){const d=move(c,c.x+dx*9,c.y+dy*9,sp*Math.min(1,Math.hypot(dx,dy)),dt);if(c==h)st.dist+=d}
 if(m.own==c){if(hit('pas'))pass(c,dx||1,dy);else if(hit('tir'))fire(c);else if(hit('reg')&&!(c.boost>-1)){c.boost=.5;const r=m.P.find(q=>q.s&&Math.hypot(q.x-c.x,q.y-c.y)<24);if(r&&R()*100<(c==h?S.sk.reg:60)){r.cd=1.2;if(c==h)st.reg++;say('¡Regate!')}}}
 else if(hit('pas')&&m.own&&m.own.s&&Math.hypot(m.own.x-c.x,m.own.y-c.y)<16&&R()*100<(c==h?S.sk.fue:60)){m.own.cd=1;m.own=c;m.pass=null;if(c==h)st.rec++;say('¡Balón robado!')}
 const near=[0,1].map(s=>m.P.filter(p=>p.s==s&&p.i&&p!=c).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y))[0]);
