@@ -1,0 +1,35 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ordenar archivos
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/pixelfootball/life
+          mv index.html app/src/main/assets/
+          mv AndroidManifest.xml app/src/main/
+          mv MainActivity.java app/src/main/java/com/pixelfootball/life/
+          echo "plugins{id 'com.android.application' version '8.5.2' apply false}" > build.gradle
+          cat > app/build.gradle <<'FIN'
+          plugins{id 'com.android.application'}
+          android{
+            namespace 'com.pixelfootball.life'
+            compileSdk 34
+            defaultConfig{
+              applicationId 'com.pixelfootball.life'
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          FIN
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: app/build/outputs/apk/debug/app-debug.apk}
